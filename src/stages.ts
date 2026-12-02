@@ -11,14 +11,38 @@
 // extension's stage may), and their values come from the photo's own
 // `vignette` and `grain` params.
 
-import type { Line, ProcessingStageContribution } from "./safelight";
+import type { DevelopParams, Line, ProcessingStageContribution, StageValue, UniformDeclaration } from "./safelight";
 
 export const VIGNETTE_STAGE_ID = "safelight.effects.vignette";
 export const GRAIN_STAGE_ID = "safelight.effects.grain";
 
 const closing = (line: Line): string => (line === 1 ? "return clamp(c, 0.0, 1.0);" : "return c;");
 
+/** `derive` with each value held to its uniform's range. The frozen GLSL
+ *  doesn't clamp, and a param can arrive past its range (a typed value, an
+ *  older catalog): a vignette amount of -250 would paint the corners black. */
+function withinRanges(
+  uniforms: readonly UniformDeclaration[],
+  derive: (params: DevelopParams) => Record<string, number>,
+): (params: DevelopParams) => Record<string, StageValue> {
+  const ranges = new Map(uniforms.flatMap((u) => (u.range ? [[u.key, u.range] as const] : [])));
+  return (params) =>
+    Object.fromEntries(
+      Object.entries(derive(params)).map(([key, v]) => {
+        const range = ranges.get(key);
+        return [key, range ? Math.min(range.max, Math.max(range.min, v)) : v];
+      }),
+    );
+}
+
 function vignette(line: Line): ProcessingStageContribution {
+  const uniforms: UniformDeclaration[] = [
+    { key: "uVignetteAmount", glslType: "float", default: 0, range: { min: -100, max: 100 }, label: "Amount" },
+    { key: "uVignetteMidpoint", glslType: "float", default: 50, range: { min: 0, max: 100 }, label: "Midpoint" },
+    { key: "uVignetteRoundness", glslType: "float", default: 0, range: { min: -100, max: 100 }, label: "Roundness" },
+    { key: "uVignetteFeather", glslType: "float", default: 50, range: { min: 0, max: 100 }, label: "Feather" },
+    { key: "uVignetteHighlights", glslType: "float", default: 0, range: { min: 0, max: 100 }, label: "Highlights" },
+  ];
   return {
     id: VIGNETTE_STAGE_ID,
     name: "Vignette",
@@ -49,27 +73,27 @@ function vignette(line: Line): ProcessingStageContribution {
   c = c * (1.0 - darkening) + c * lightening;
   ${closing(line)}
 }`,
-    uniforms: [
-      { key: "uVignetteAmount", glslType: "float", default: 0, range: { min: -100, max: 100 }, label: "Amount" },
-      { key: "uVignetteMidpoint", glslType: "float", default: 50, range: { min: 0, max: 100 }, label: "Midpoint" },
-      { key: "uVignetteRoundness", glslType: "float", default: 0, range: { min: -100, max: 100 }, label: "Roundness" },
-      { key: "uVignetteFeather", glslType: "float", default: 50, range: { min: 0, max: 100 }, label: "Feather" },
-      { key: "uVignetteHighlights", glslType: "float", default: 0, range: { min: 0, max: 100 }, label: "Highlights" },
-    ],
+    uniforms,
     // applyVignette returns the pixel as it came at amount 0 (ahead of line 1's
     // clip), whatever the other settings are.
     dormantWhen: { uVignetteAmount: 0 },
-    derive: ({ vignette: v }) => ({
+    derive: withinRanges(uniforms, ({ vignette: v }) => ({
       uVignetteAmount: v.amount,
       uVignetteMidpoint: v.midpoint,
       uVignetteRoundness: v.roundness,
       uVignetteFeather: v.feather,
       uVignetteHighlights: v.highlights,
-    }),
+    })),
   };
 }
 
 function grain(line: Line): ProcessingStageContribution {
+  const uniforms: UniformDeclaration[] = [
+    { key: "uGrainAmount", glslType: "float", default: 0, range: { min: 0, max: 100 }, label: "Amount" },
+    { key: "uGrainSize", glslType: "float", default: 25, range: { min: 25, max: 100 }, label: "Size" },
+    { key: "uGrainRoughness", glslType: "float", default: 50, range: { min: 0, max: 100 }, label: "Roughness" },
+    { key: "uGrainColor", glslType: "float", default: 0, range: { min: 0, max: 100 }, label: "Colour" },
+  ];
   return {
     id: GRAIN_STAGE_ID,
     name: "Grain",
@@ -134,21 +158,16 @@ vec3 applyGrain(vec3 c, vec2 uv) {
   }
   ${closing(line)}
 }`,
-    uniforms: [
-      { key: "uGrainAmount", glslType: "float", default: 0, range: { min: 0, max: 100 }, label: "Amount" },
-      { key: "uGrainSize", glslType: "float", default: 25, range: { min: 25, max: 100 }, label: "Size" },
-      { key: "uGrainRoughness", glslType: "float", default: 50, range: { min: 0, max: 100 }, label: "Roughness" },
-      { key: "uGrainColor", glslType: "float", default: 0, range: { min: 0, max: 100 }, label: "Color" },
-    ],
+    uniforms,
     // applyGrain returns the pixel as it came at amount 0 (ahead of line 1's
     // clip), whatever the other settings are.
     dormantWhen: { uGrainAmount: 0 },
-    derive: ({ grain: g }) => ({
+    derive: withinRanges(uniforms, ({ grain: g }) => ({
       uGrainAmount: g.amount,
       uGrainSize: g.size,
       uGrainRoughness: g.roughness,
       uGrainColor: g.color,
-    }),
+    })),
   };
 }
 

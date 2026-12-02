@@ -1,8 +1,9 @@
-// The stages each release line registers. Their text is pinned with the hashes
-// Safelight's own tests hold for its copy of them
-// (src/rendering/webgl/essential-stages.test.ts in the app): a change here
-// fails until the app's copy changes the same way, so the program a line
-// builds stays the one the app froze for that line's process version.
+// The stages each release line registers, pinned by hash. Safelight's own
+// tests pin the app's copy of them (src/rendering/webgl/essential-stages.test.ts
+// in the app), so the GLSL a line builds stays the program the app froze for
+// that line's process version. The hashed text also carries the uniform
+// labels, and the two copies differ only in the grain's Colour label;
+// APP_HASHES records where the app's copy stands, so any other drift shows here.
 
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
@@ -10,6 +11,23 @@ import type { DevelopParams, Line, ProcessingStageContribution } from "../src/sa
 import { GRAIN_STAGE_ID, VIGNETTE_STAGE_ID, effectsStages } from "../src/stages";
 
 const LINE_HASHES: Record<Line, Record<string, string>> = {
+  1: {
+    "safelight.effects.vignette": "3dac62ade9e612267b496672e91a2a10fb035fb8b8a23ee224e96b0b5ed58c4e",
+    "safelight.effects.grain": "9c4302b3bbef6997f9a61ba753200504694c2c1823af379fefdc98c740c39644",
+  },
+  2: {
+    "safelight.effects.vignette": "51287cbbb0984543d83de81a324ed495b868ddefa277401569cbc262902ffd26",
+    "safelight.effects.grain": "629f33c5bdba98575a261669f6a52b0de9e27a9bb8566e66854afbb27a2384c7",
+  },
+  3: {
+    "safelight.effects.vignette": "51287cbbb0984543d83de81a324ed495b868ddefa277401569cbc262902ffd26",
+    "safelight.effects.grain": "629f33c5bdba98575a261669f6a52b0de9e27a9bb8566e66854afbb27a2384c7",
+  },
+};
+
+// The app's copy still labels uGrainColor "Color", so its grain hashes differ
+// from LINE_HASHES until its fixture takes the Colour label too.
+const APP_HASHES: Record<Line, Record<string, string>> = {
   1: {
     "safelight.effects.vignette": "3dac62ade9e612267b496672e91a2a10fb035fb8b8a23ee224e96b0b5ed58c4e",
     "safelight.effects.grain": "5ad32488fe7a3c56debf686b8c4ef9fcbb72c6de097a326280487eca05f42419",
@@ -96,9 +114,18 @@ describe("dormantWhen", () => {
 });
 
 describe("effectsStages", () => {
-  it.each([1, 2, 3] as const)("registers line %i's text as the app froze it", (line) => {
+  it.each([1, 2, 3] as const)("registers line %i's text as pinned here", (line) => {
     const got = Object.fromEntries(effectsStages(line).map((s) => [s.id, sha256(stageText(s))]));
     expect(got).toEqual(LINE_HASHES[line]);
+  });
+
+  it.each([1, 2, 3] as const)("matches the app's line %i copy but for the grain's Colour label", (line) => {
+    const asTheAppLabelsIt = (s: ProcessingStageContribution): ProcessingStageContribution => ({
+      ...s,
+      uniforms: s.uniforms.map((u) => (u.key === "uGrainColor" ? { ...u, label: "Color" } : u)),
+    });
+    const got = Object.fromEntries(effectsStages(line).map((s) => [s.id, sha256(stageText(asTheAppLabelsIt(s)))]));
+    expect(got).toEqual(APP_HASHES[line]);
   });
 
   it("closes both helpers with a clamp on line 1 only", () => {
@@ -137,6 +164,38 @@ describe("effectsStages", () => {
       uGrainRoughness: 80,
       uGrainColor: 25,
     });
+  });
+
+  // A param past its range (typed past a slider's end, or from an older
+  // catalog) would otherwise reach the frozen GLSL as is: a vignette amount of
+  // -250 turns the corners solid black.
+  it("holds every uniform to its declared range", () => {
+    const wild: DevelopParams = {
+      vignette: { amount: -250, midpoint: 150, roundness: -300, feather: -20, highlights: 400 },
+      grain: { amount: 400, size: 10, roughness: -5, color: 101 },
+    };
+    const [vignette, grain] = effectsStages(3);
+    expect(vignette.derive?.(wild)).toEqual({
+      uVignetteAmount: -100,
+      uVignetteMidpoint: 100,
+      uVignetteRoundness: -100,
+      uVignetteFeather: 0,
+      uVignetteHighlights: 100,
+    });
+    expect(grain.derive?.(wild)).toEqual({
+      uGrainAmount: 100,
+      uGrainSize: 25,
+      uGrainRoughness: 0,
+      uGrainColor: 100,
+    });
+  });
+
+  // Core shows uniform labels in param descriptors and the slu value list.
+  it("labels every uniform in Canadian spelling", () => {
+    const labels = effectsStages(3).flatMap((s) => s.uniforms.map((u) => u.label));
+    expect(labels.filter((label) => /color|center|gray/i.test(label ?? ""))).toEqual([]);
+    const [, grain] = effectsStages(3);
+    expect(grain.uniforms.find((u) => u.key === "uGrainColor")?.label).toBe("Colour");
   });
 
   it("derives a value for every uniform it declares, and nothing else", () => {

@@ -73,55 +73,49 @@ var e = [
 		step: 1,
 		default: 0
 	}
-], n, r;
-function i(e) {
-	r = e, n = e.react;
+];
+function n(e, t) {
+	let n = (String(t).split(".")[1] ?? "").length;
+	return Number((Math.round(e / t) * t).toFixed(n));
+}
+function r(e, t) {
+	return n(Math.min(t.max, Math.max(t.min, e)), t.step);
 }
 //#endregion
-//#region src/styles.ts
-var a = "safelight-effects", o = {
-	sections: `${a}-sections`,
-	heading: `${a}-heading`,
-	sliders: `${a}-sliders`
-};
-function s(e) {
-	return `
-:where(.${o.sections} > :not(:last-child)) { margin-block: 0 0.25rem; }
-:where(.${o.heading}) { padding: 0.5rem 0.5rem 0.125rem; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: ${e.textMuted}; }
-:where(.${o.sliders} > :not(:last-child)) { margin-block: 0 0.125rem; }
-html.sl-larger-text .${o.heading} { font-size: 12px !important; text-transform: none !important; letter-spacing: normal !important; }
-html.sl-title-headings .${o.heading} { text-transform: capitalize !important; }
-`;
+//#region src/rt.ts
+var i, a;
+function o(e) {
+	a = e, i = e.react;
 }
 //#endregion
 //#region src/EffectsPanel.tsx
-function c({ group: e, title: t, sliders: i }) {
-	let { Slider: a } = r.components, s = r.stores.useDevelopStore, c = s((t) => t.params[e]), l = s((e) => e.setParam), u = s((e) => e.commitEdit);
-	return /* @__PURE__ */ n.createElement("div", null, /* @__PURE__ */ n.createElement("div", { className: o.heading }, t), /* @__PURE__ */ n.createElement("div", { className: o.sliders }, i.map((r) => /* @__PURE__ */ n.createElement(a, {
-		key: r.field,
-		label: r.label,
-		value: c[r.field],
-		min: r.min,
-		max: r.max,
-		step: r.step,
-		defaultValue: r.default,
-		onChange: (t) => l(e, {
-			...c,
-			[r.field]: t
+function s({ group: e, title: t, sliders: o }) {
+	let { Slider: s } = a.components, { Section: c, Stack: l } = a.ui, u = a.stores.useDevelopStore, d = u((t) => t.params[e]), f = u((e) => e.setParam), p = u((e) => e.commitEdit);
+	return /* @__PURE__ */ i.createElement(c, { title: t }, /* @__PURE__ */ i.createElement(l, { gap: 2 }, o.map((a) => /* @__PURE__ */ i.createElement(s, {
+		key: a.field,
+		label: a.label,
+		value: n(d[a.field], a.step),
+		min: a.min,
+		max: a.max,
+		step: a.step,
+		defaultValue: a.default,
+		onChange: (t) => f(e, {
+			...d,
+			[a.field]: r(t, a)
 		}),
-		onCommit: () => void u(`${t} ${r.label}`)
+		onCommit: () => void p(`${t} ${a.label}`)
 	}))));
 }
-function l() {
-	let { Panel: i } = r.components;
-	return /* @__PURE__ */ n.createElement(i, {
+function c() {
+	let { Panel: n } = a.components, { Stack: r } = a.ui;
+	return /* @__PURE__ */ i.createElement(n, {
 		title: "Effects",
 		defaultOpen: !1
-	}, /* @__PURE__ */ n.createElement("div", { className: o.sections }, /* @__PURE__ */ n.createElement(c, {
+	}, /* @__PURE__ */ i.createElement(r, { gap: 4 }, /* @__PURE__ */ i.createElement(s, {
 		group: "vignette",
 		title: "Vignette",
 		sliders: e
-	}), /* @__PURE__ */ n.createElement(c, {
+	}), /* @__PURE__ */ i.createElement(s, {
 		group: "grain",
 		title: "Grain",
 		sliders: t
@@ -129,10 +123,69 @@ function l() {
 }
 //#endregion
 //#region src/stages.ts
-var u = "safelight.effects.vignette", d = "safelight.effects.grain", f = (e) => e === 1 ? "return clamp(c, 0.0, 1.0);" : "return c;";
+var l = "safelight.effects.vignette", u = "safelight.effects.grain", d = (e) => e === 1 ? "return clamp(c, 0.0, 1.0);" : "return c;";
+function f(e, t) {
+	let n = new Map(e.flatMap((e) => e.range ? [[e.key, e.range]] : []));
+	return (e) => Object.fromEntries(Object.entries(t(e)).map(([e, t]) => {
+		let r = n.get(e);
+		return [e, r ? Math.min(r.max, Math.max(r.min, t)) : t];
+	}));
+}
 function p(e) {
+	let t = [
+		{
+			key: "uVignetteAmount",
+			glslType: "float",
+			default: 0,
+			range: {
+				min: -100,
+				max: 100
+			},
+			label: "Amount"
+		},
+		{
+			key: "uVignetteMidpoint",
+			glslType: "float",
+			default: 50,
+			range: {
+				min: 0,
+				max: 100
+			},
+			label: "Midpoint"
+		},
+		{
+			key: "uVignetteRoundness",
+			glslType: "float",
+			default: 0,
+			range: {
+				min: -100,
+				max: 100
+			},
+			label: "Roundness"
+		},
+		{
+			key: "uVignetteFeather",
+			glslType: "float",
+			default: 50,
+			range: {
+				min: 0,
+				max: 100
+			},
+			label: "Feather"
+		},
+		{
+			key: "uVignetteHighlights",
+			glslType: "float",
+			default: 0,
+			range: {
+				min: 0,
+				max: 100
+			},
+			label: "Highlights"
+		}
+	];
 	return {
-		id: u,
+		id: l,
 		name: "Vignette",
 		phase: "effects",
 		priority: 50,
@@ -159,73 +212,64 @@ function p(e) {
     : 0.0;
   darkening *= (1.0 - hlProtect);
   c = c * (1.0 - darkening) + c * lightening;
-  ${f(e)}
+  ${d(e)}
 }`,
-		uniforms: [
-			{
-				key: "uVignetteAmount",
-				glslType: "float",
-				default: 0,
-				range: {
-					min: -100,
-					max: 100
-				},
-				label: "Amount"
-			},
-			{
-				key: "uVignetteMidpoint",
-				glslType: "float",
-				default: 50,
-				range: {
-					min: 0,
-					max: 100
-				},
-				label: "Midpoint"
-			},
-			{
-				key: "uVignetteRoundness",
-				glslType: "float",
-				default: 0,
-				range: {
-					min: -100,
-					max: 100
-				},
-				label: "Roundness"
-			},
-			{
-				key: "uVignetteFeather",
-				glslType: "float",
-				default: 50,
-				range: {
-					min: 0,
-					max: 100
-				},
-				label: "Feather"
-			},
-			{
-				key: "uVignetteHighlights",
-				glslType: "float",
-				default: 0,
-				range: {
-					min: 0,
-					max: 100
-				},
-				label: "Highlights"
-			}
-		],
+		uniforms: t,
 		dormantWhen: { uVignetteAmount: 0 },
-		derive: ({ vignette: e }) => ({
+		derive: f(t, ({ vignette: e }) => ({
 			uVignetteAmount: e.amount,
 			uVignetteMidpoint: e.midpoint,
 			uVignetteRoundness: e.roundness,
 			uVignetteFeather: e.feather,
 			uVignetteHighlights: e.highlights
-		})
+		}))
 	};
 }
 function m(e) {
+	let t = [
+		{
+			key: "uGrainAmount",
+			glslType: "float",
+			default: 0,
+			range: {
+				min: 0,
+				max: 100
+			},
+			label: "Amount"
+		},
+		{
+			key: "uGrainSize",
+			glslType: "float",
+			default: 25,
+			range: {
+				min: 25,
+				max: 100
+			},
+			label: "Size"
+		},
+		{
+			key: "uGrainRoughness",
+			glslType: "float",
+			default: 50,
+			range: {
+				min: 0,
+				max: 100
+			},
+			label: "Roughness"
+		},
+		{
+			key: "uGrainColor",
+			glslType: "float",
+			default: 0,
+			range: {
+				min: 0,
+				max: 100
+			},
+			label: "Colour"
+		}
+	];
 	return {
-		id: d,
+		id: u,
 		name: "Grain",
 		phase: "effects",
 		priority: 60,
@@ -286,57 +330,16 @@ vec3 applyGrain(vec3 c, vec2 uv) {
     c.g += nG * sigma;
     c.b += nB * sigma;
   }
-  ${f(e)}
+  ${d(e)}
 }`,
-		uniforms: [
-			{
-				key: "uGrainAmount",
-				glslType: "float",
-				default: 0,
-				range: {
-					min: 0,
-					max: 100
-				},
-				label: "Amount"
-			},
-			{
-				key: "uGrainSize",
-				glslType: "float",
-				default: 25,
-				range: {
-					min: 25,
-					max: 100
-				},
-				label: "Size"
-			},
-			{
-				key: "uGrainRoughness",
-				glslType: "float",
-				default: 50,
-				range: {
-					min: 0,
-					max: 100
-				},
-				label: "Roughness"
-			},
-			{
-				key: "uGrainColor",
-				glslType: "float",
-				default: 0,
-				range: {
-					min: 0,
-					max: 100
-				},
-				label: "Color"
-			}
-		],
+		uniforms: t,
 		dormantWhen: { uGrainAmount: 0 },
-		derive: ({ grain: e }) => ({
+		derive: f(t, ({ grain: e }) => ({
 			uGrainAmount: e.amount,
 			uGrainSize: e.size,
 			uGrainRoughness: e.roughness,
 			uGrainColor: e.color
-		})
+		}))
 	};
 }
 function h(e) {
@@ -344,17 +347,14 @@ function h(e) {
 }
 //#endregion
 //#region src/index.tsx
-var g = "core.effects", _ = "safelight.effects.styles", v = 3;
-function y(e) {
-	i(e), e.registerStylesheet({
-		id: _,
-		css: s(e.ui.tokens)
-	});
+var g = "core.effects", _ = 3;
+function v(e) {
+	o(e);
 	for (let t of h(3)) e.registerProcessingStage(t);
 	e.registerPanel({
 		id: g,
 		title: "Effects",
-		component: l,
+		component: c,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -367,6 +367,6 @@ function y(e) {
 	});
 }
 //#endregion
-export { v as LINE, g as PANEL_ID, _ as STYLESHEET_ID, y as activate };
+export { _ as LINE, g as PANEL_ID, v as activate };
 
 //# sourceMappingURL=index.js.map

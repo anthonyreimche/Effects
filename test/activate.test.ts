@@ -1,10 +1,10 @@
 // What activate() registers: the Effects panel under core's old panel id,
-// title, dock spot and reset (so saved layouts keep it), the stylesheet, and the
+// title, dock spot and reset (so saved layouts keep it), and the
 // Vignette and Grain stages of this release's line.
 
 import { describe, expect, it } from "vitest";
 import { EffectsPanel } from "../src/EffectsPanel";
-import { LINE, PANEL_ID, STYLESHEET_ID, activate } from "../src/index";
+import { LINE, PANEL_ID, activate } from "../src/index";
 import { effectsStages } from "../src/stages";
 import { fakeApi } from "./support/fake-api";
 import manifest from "../safelight.json";
@@ -48,17 +48,9 @@ describe("activate", () => {
     expect(LINE).toBe(3);
   });
 
-  it("registers its stylesheet once", () => {
+  it("registers no stylesheet: the kit's Section and Stack carry the look", () => {
     const rig = fakeApi();
     activate(rig.api);
-    expect(rig.stylesheets.map((s) => s.id)).toEqual([STYLESHEET_ID]);
-    expect(rig.stylesheets[0].css).toContain(".safelight-effects-heading");
-  });
-
-  it("colours the group headings with the theme's muted text", () => {
-    const rig = fakeApi();
-    activate(rig.api);
-    const heading = rig.stylesheets[0].css.split("\n").find((l) => l.startsWith(":where(.safelight-effects-heading)"));
-    expect(heading).toContain("color: var(--color-text-muted);");
+    expect(rig.stylesheets).toEqual([]);
   });
 });

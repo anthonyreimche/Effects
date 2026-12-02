@@ -6,7 +6,7 @@ The Develop **Effects** panel: Vignette and Grain.
   Midpoint sets how far in it reaches, Roundness goes from rectangular to
   round, Feather softens its edge, and Highlights keeps bright areas from
   darkening.
-- **Grain:** Amount, Size, Roughness (a second, finer layer) and Color
+- **Grain:** Amount, Size, Roughness (a second, finer layer) and Colour
   (separate grain per channel instead of one shared grain).
 
 Each drag is one Undo step. Right-click the panel's header and choose
@@ -44,6 +44,9 @@ npm test         # vitest; the bundle checks read dist/, so build first
 npm run check    # all three, in that order
 ```
 
-`test/stages.test.ts` pins each line's stage text with the same hashes as
-Safelight's own copy (`src/rendering/webgl/essential-stages.test.ts` in the
-app). Change both together.
+`test/stages.test.ts` pins each line's stage text by hash, as Safelight's own
+tests pin the app's copy (`src/rendering/webgl/essential-stages.test.ts` in the
+app). The two copies are meant to match, so change both together. From 3.1.2
+the grain's Colour uniform label is ahead of the app's copy, which still reads
+"Color": the grain hashes differ until the app's copy takes the new label, and
+the test also checks that the label is the only difference.

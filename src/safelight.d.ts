@@ -5,11 +5,12 @@
 
 // The slice of Safelight's extension API this extension touches, mirrored from
 // the app's src/extensions/types.ts, src/catalog/types.ts,
-// src/state/develop-store.ts and src/ui/components/{Panel,Slider}.tsx.
+// src/state/develop-store.ts, src/ui/components/{Panel,Slider}.tsx and
+// src/ui/ui-kit.tsx.
 // Extensions are standalone bundles, so the host's source is not on the type
 // path; React types come from @types/react (dev only).
 
-import type { ComponentType, ReactNode } from "react";
+import type { CSSProperties, ComponentType, ReactNode } from "react";
 
 /** A release line: the process version its stage text was written for, and
  *  the extension's major version. */
@@ -130,16 +131,28 @@ export interface SliderProps {
   onCommit?(): void;
 }
 
-/** The theme's CSS variables as `var(--color-…)` strings. */
-export interface UiTokens {
-  readonly textMuted: string;
+export interface SectionProps {
+  title: ReactNode;
+  /** Optional control rendered at the right of the section header. */
+  right?: ReactNode;
+  children: ReactNode;
+}
+
+export interface StackProps {
+  children: ReactNode;
+  /** Gap in pixels. */
+  gap?: number;
+  style?: CSSProperties;
 }
 
 export interface SafelightAPI {
   version: 1;
   extensionId: string;
   react: typeof import("react");
-  ui: { tokens: UiTokens };
+  ui: {
+    Section: ComponentType<SectionProps>;
+    Stack: ComponentType<StackProps>;
+  };
   registerPanel(c: PanelContribution): void;
   registerProcessingStage(c: ProcessingStageContribution): void;
   registerStylesheet(c: StylesheetContribution): void;

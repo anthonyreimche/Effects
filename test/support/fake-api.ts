@@ -1,8 +1,8 @@
 // A stand-in Safelight API over real React and zustand. The develop store holds
-// the effects params the way core's does and records every write. Core's Panel
-// draws its children; core's Slider is replaced by a stub that keeps the props
-// it was last rendered with, by label, so a test can drive a drag and its
-// commit the way the real one would.
+// the effects params the way core's does and records every write. Core's Panel,
+// Section and Stack draw their children; core's Slider is replaced by a stub
+// that keeps the props it was last rendered with, by label, so a test can drive
+// a drag and its commit the way the real one would.
 
 import * as React from "react";
 import { create } from "zustand";
@@ -13,7 +13,9 @@ import type {
   PanelProps,
   ProcessingStageContribution,
   SafelightAPI,
+  SectionProps,
   SliderProps,
+  StackProps,
   StoreApi,
   StylesheetContribution,
 } from "../../src/safelight";
@@ -71,6 +73,14 @@ export function fakeApi(params: Partial<DevelopParams> = {}): Rig {
     return React.createElement("section", { "aria-label": props.title }, children);
   }
 
+  function Section({ title, children }: SectionProps) {
+    return React.createElement("div", null, React.createElement("div", null, title), children);
+  }
+
+  function Stack({ children }: StackProps) {
+    return React.createElement("div", null, children);
+  }
+
   function Slider(props: SliderProps) {
     const id = React.useRef(nextSlider++).current;
     sliderProps.set(id, props);
@@ -86,7 +96,7 @@ export function fakeApi(params: Partial<DevelopParams> = {}): Rig {
     registerStylesheet: (c) => void stylesheets.push(c),
     components: { Panel, Slider },
     stores: { useDevelopStore: develop },
-    ui: { tokens: { textMuted: "var(--color-text-muted)" } },
+    ui: { Section, Stack },
   };
 
   return {

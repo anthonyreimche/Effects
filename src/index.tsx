@@ -11,17 +11,14 @@ import { EffectsPanel } from "./EffectsPanel";
 import { initRuntime } from "./rt";
 import type { Line, SafelightAPI } from "./safelight";
 import { effectsStages } from "./stages";
-import { effectsCss } from "./styles";
 
 export const PANEL_ID = "core.effects";
-export const STYLESHEET_ID = "safelight.effects.styles";
 
 /** The release line: this release's major version (vite.config.ts). */
 export const LINE = __SAFELIGHT_LINE__ as Line;
 
 export function activate(host: SafelightAPI): void {
   initRuntime(host);
-  host.registerStylesheet({ id: STYLESHEET_ID, css: effectsCss(host.ui.tokens) });
   for (const stage of effectsStages(LINE)) host.registerProcessingStage(stage);
   host.registerPanel({
     id: PANEL_ID,

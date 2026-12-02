@@ -34,3 +34,17 @@ export const GRAIN_SLIDERS: readonly SliderSpec<keyof GrainParams>[] = [
   { field: "roughness", label: "Roughness", min: 0, max: 100, step: 1, default: 50 },
   { field: "color", label: "Colour", min: 0, max: 100, step: 1, default: 0 },
 ];
+
+/** `v` on `step`'s grid, at `step`'s decimals: core's Slider prints its value
+ *  unrounded. Not clamped, so a value past the range still shows as such. */
+export function snapToStep(v: number, step: number): number {
+  const decimals = (String(step).split(".")[1] ?? "").length;
+  return Number((Math.round(v / step) * step).toFixed(decimals));
+}
+
+/** A value the slider hands on, as the param stores it: core's Slider passes a
+ *  typed value on unclamped and unsnapped, and history restores a step clamped,
+ *  so the step stores what it will restore as. */
+export function toParam(v: number, spec: Pick<SliderSpec<string>, "min" | "max" | "step">): number {
+  return snapToStep(Math.min(spec.max, Math.max(spec.min, v)), spec.step);
+}
