@@ -21,7 +21,7 @@ afterEach(cleanup);
 describe("EffectsPanel", () => {
   it("is core's Effects panel, closed by default", () => {
     const { rig } = setup();
-    expect(rig.panelProps()).toEqual({ title: "Effects", defaultOpen: false });
+    expect(rig.panelProps()).toEqual({ id: "Effects", title: "Effects", defaultOpen: false });
   });
 
   it("heads its two sections", () => {

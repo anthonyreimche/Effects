@@ -1,7 +1,7 @@
 {
   "id": "safelight.effects",
   "name": "Effects",
-  "version": "3.1.2",
+  "version": "3.2.0",
   "description": "Vignette and grain.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
@@ -10,5 +10,8 @@
   "keywords": ["vignette", "grain", "film grain", "effects"],
   "repository": "anthonyreimche/effects",
   "worksWith": ["anthonyreimche/Develop"],
-  "minAppVersion": "3.2.1"
+  "minAppVersion": "3.2.11",
+  "languages": {
+    "available": ["fr", "de", "zh-Hans", "zh-Hant"]
+  }
 }

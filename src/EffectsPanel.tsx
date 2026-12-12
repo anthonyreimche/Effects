@@ -27,19 +27,21 @@ function EffectsGroup<G extends Group>({
   const values = useDevelopStore((s) => s.params[group]);
   const setParam = useDevelopStore((s) => s.setParam);
   const commitEdit = useDevelopStore((s) => s.commitEdit);
+  const t = api.i18n.useT();
   return (
-    <Section title={title}>
+    <Section title={t(title)}>
       <Stack gap={2}>
         {sliders.map((s) => (
           <Slider
             key={s.field}
-            label={s.label}
+            label={t(s.label)}
             value={snapToStep(values[s.field] as number, s.step)}
             min={s.min}
             max={s.max}
             step={s.step}
             defaultValue={s.default}
             onChange={(v) => setParam(group, { ...values, [s.field]: toParam(v, s) })}
+            // Undo's step names are stored with the edit, so they stay English.
             onCommit={() => void commitEdit(`${title} ${s.label}`)}
           />
         ))}
@@ -51,8 +53,9 @@ function EffectsGroup<G extends Group>({
 export function EffectsPanel() {
   const { Panel } = api.components;
   const { Stack } = api.ui;
+  const t = api.i18n.useT();
   return (
-    <Panel title="Effects" defaultOpen={false}>
+    <Panel id="Effects" title={t("Effects")} defaultOpen={false}>
       <Stack gap={4}>
         <EffectsGroup group="vignette" title="Vignette" sliders={VIGNETTE_SLIDERS} />
         <EffectsGroup group="grain" title="Grain" sliders={GRAIN_SLIDERS} />

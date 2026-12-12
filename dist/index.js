@@ -90,10 +90,10 @@ function o(e) {
 //#endregion
 //#region src/EffectsPanel.tsx
 function s({ group: e, title: t, sliders: o }) {
-	let { Slider: s } = a.components, { Section: c, Stack: l } = a.ui, u = a.stores.useDevelopStore, d = u((t) => t.params[e]), f = u((e) => e.setParam), p = u((e) => e.commitEdit);
-	return /* @__PURE__ */ i.createElement(c, { title: t }, /* @__PURE__ */ i.createElement(l, { gap: 2 }, o.map((a) => /* @__PURE__ */ i.createElement(s, {
+	let { Slider: s } = a.components, { Section: c, Stack: l } = a.ui, u = a.stores.useDevelopStore, d = u((t) => t.params[e]), f = u((e) => e.setParam), p = u((e) => e.commitEdit), m = a.i18n.useT();
+	return /* @__PURE__ */ i.createElement(c, { title: m(t) }, /* @__PURE__ */ i.createElement(l, { gap: 2 }, o.map((a) => /* @__PURE__ */ i.createElement(s, {
 		key: a.field,
-		label: a.label,
+		label: m(a.label),
 		value: n(d[a.field], a.step),
 		min: a.min,
 		max: a.max,
@@ -107,9 +107,10 @@ function s({ group: e, title: t, sliders: o }) {
 	}))));
 }
 function c() {
-	let { Panel: n } = a.components, { Stack: r } = a.ui;
+	let { Panel: n } = a.components, { Stack: r } = a.ui, o = a.i18n.useT();
 	return /* @__PURE__ */ i.createElement(n, {
-		title: "Effects",
+		id: "Effects",
+		title: o("Effects"),
 		defaultOpen: !1
 	}, /* @__PURE__ */ i.createElement(r, { gap: 4 }, /* @__PURE__ */ i.createElement(s, {
 		group: "vignette",

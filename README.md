@@ -18,6 +18,10 @@ photos keep their vignette and grain settings. While the extension is off or
 uninstalled, those photos show without their effects; Develop says so and
 offers to bring it back.
 
+## Languages
+
+From 3.2.0, on Safelight 3.2.11 or newer, the panel follows Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Undo's step names stay in English, because they are saved with the edit.
+
 ## Resting blocks
 
 From 3.1.0, on Safelight 3.2.1 or newer, the live view leaves Vignette and Grain out of the develop shader while their Amount is 0, whatever their other sliders say, on every line. The picture is the same either way, and thumbnails and exports always run both.
